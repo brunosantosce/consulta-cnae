@@ -99,6 +99,7 @@ td.ind{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;font
 .pill.ok{background:var(--ink);color:var(--bg)}
 .pill.no{border:1px solid var(--line);color:var(--mut)}
 .pill.ver{background:var(--red);color:var(--onred)}
+.stack small{opacity:.75;font-size:.85em}
 .lei{margin:6px 0 0;font-size:14px}
 .lei summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px;display:inline-flex;align-items:center}
 .lei p{margin:4px 0 0;padding:10px 12px;background:var(--soft);white-space:pre-line;line-height:1.45}
@@ -253,35 +254,245 @@ function renderDet(){
   ${valores(i)}`;
 }
 // ---------- Etapa Valores: PIS/COFINS e retenções ----------
-// Regras por item da LC 116 (numeração da tabela de correlação). [IRRF, CSRF 4,65%, INSS 11%, observação]
-// IRRF: '1.5' art. 714 RIR/2018 (serviços profissionais) ou art. 718 (comissões, corretagem, propaganda); '1' art. 716 (limpeza, conservação, segurança, vigilância, locação de mão de obra); '0' não há; '?' verificar
-// CSRF: Lei 10.833/2003, art. 30 e IN SRF 459/2004. INSS: art. 31 da Lei 8.212/1991 (cessão de mão de obra ou empreitada).
-const S='s',N='n',V='?';
-const RET={'01.01':['1.5',S,N],'01.02':['1.5',S,N],'01.04':['1.5',S,N],'01.06':['1.5',S,N],'01.07':[V,S,N,'Suporte e manutenção: CSRF (manutenção); IRRF só se for programação ou consultoria.'],'01.08':[V,V,N,'Web design: IRRF se enquadrado como programação ou desenho técnico.'],
-'02.01':['1.5',S,N],'04.01':['1.5',S,N],'04.02':['1.5',S,N],'04.03':['0',N,N,'Exceção do art. 714, XXI do RIR/2018: medicina prestada por ambulatório, hospital, casa de saúde ou pronto-socorro não sofre IRRF nem CSRF.'],
-'04.04':[V,V,N],'04.05':[V,V,N],'04.08':['1.5',S,N],'04.09':[V,V,N,'Radioterapia está na lista (IRRF 1,5% e CSRF); demais terapias: verificar.'],'04.10':['1.5',S,N],'04.11':[V,V,N],'04.12':['1.5',S,N],'04.13':[V,V,N],'04.14':['1.5',S,N],'04.15':['1.5',S,N],'04.16':['1.5',S,N],
-'04.17':['0',N,N,'Casa de repouso e recuperação: exceção do art. 714, XXI.'],'04.18':[V,V,N],'04.19':['0',N,N,'Banco de sangue: exceção do art. 714, XXI.'],'04.20':[V,V,N],'04.21':['0',N,N,'Pronto-socorro e urgência: exceção do art. 714, XXI.'],
-'05.01':['1.5',S,N],'05.02':['1.5',S,N],'05.03':['1.5',S,N],'05.04':[V,V,N],'05.05':[V,V,N],'05.06':[V,V,N],'05.07':[V,V,N],
-'07.01':['1.5',S,N,'Engenharia e agronomia (exceto construção de obras).'],'07.02':['0',N,S,'Construção civil: não há IRRF nem CSRF; INSS 11% na empreitada ou cessão de mão de obra.'],'07.03':['1.5',S,N],'07.04':['0',N,S],'07.05':['0',V,S,'Reparação e reforma: CSRF se for manutenção; INSS 11% na empreitada.'],
-'07.06':['0',V,V],'07.07':['0',V,V],'07.08':['0',V,V],'07.09':['1',S,S,'Limpeza e coleta: IRRF 1% (art. 716).'],'07.10':['1',S,S,'Limpeza, conservação e manutenção: IRRF 1% (art. 716).'],'07.11':[V,V,V],'07.12':[V,V,V],'07.13':[V,V,V,'Dedetização e controle de pragas: INSS 11% quando houver cessão de mão de obra (Lei 8.212/1991, art. 31).'],
-'07.14':[V,V,V],'07.15':['0',N,S],'07.16':[V,V,V],'07.17':['1.5',S,N],'07.18':[V,V,N],'07.19':[V,V,V],'07.20':[V,V,N],
-'08.01':['1.5',S,N,'Ensino e treinamento.'],'08.02':['1.5',S,N,'Ensino e treinamento.'],'09.02':[V,V,N,'Intermediação de turismo: IRRF 1,5% sobre comissões (art. 718), se houver.'],
-'10.01':['1.5',V,N,'Corretagem: IRRF 1,5% (art. 718).'],'10.02':['1.5',V,N,'Corretagem: IRRF 1,5% (art. 718).'],'10.03':['1.5',V,N],'10.04':['1.5',V,N],'10.05':['1.5',V,N],'10.06':['1.5',V,N],'10.08':['1.5',V,N,'Propaganda e publicidade: IRRF 1,5% (art. 718).'],'10.09':['1.5',V,N,'Representação comercial: IRRF 1,5% (art. 718).'],
-'11.02':['1',S,S,'Vigilância e segurança: IRRF 1% (art. 716).'],'11.03':['1',S,V],'11.05':[N,V,N],
-'12.08':['1.5',S,N,'Organização de feiras e congressos.'],'14.01':['0',S,V,'Manutenção: CSRF sim; INSS 11% se houver cessão de mão de obra.'],'14.02':['0',S,N,'Assistência técnica: CSRF (manutenção).'],'14.13':['0',N,V],
-'17.01':['1.5',S,N],'17.03':[V,V,N],'17.04':[V,V,N],'17.05':['1',S,S,'Fornecimento de mão de obra: IRRF 1% (art. 716).'],'17.06':['1.5',V,N,'Propaganda: IRRF 1,5% (art. 718).'],'17.08':['1.5',S,N],'17.09':['1.5',S,N],'17.11':[V,V,N],'17.12':['1.5',S,N],'17.13':['1.5',S,N],'17.14':[V,V,N],'17.15':['1.5',S,N],'17.16':['1.5',S,N],'17.17':['1.5',S,N],'17.18':['1.5',S,N],'17.19':['1.5',S,N],'17.20':['1.5',S,N],
-'17.21':[V,S,N,'Cobrança: CSRF (administração de contas a receber).'],'17.22':['1.5',S,N,'Factoring e assessoria creditícia.'],'17.23':['1.5',S,N,'Palestras: ensino e treinamento.'],
-'18.01':['1.5',S,N],'23.01':[V,V,N],'27.01':['1.5',S,N],'28.01':['1.5',S,N],'29.01':[V,V,N],'30.01':['1.5',S,N],'31.01':['1.5',S,V],'32.01':['1.5',S,N],'33.01':['1.5',S,N],'34.01':[V,V,N],'35.01':['1.5',S,N,'Relações públicas.'],'36.01':[V,V,N],'38.01':[V,V,N]};
-const ret=i=>RET[i.m]||['0',N,N];
+// Regras por item da LC 116 (código nacional, i.l.slice(0,5)), com exceções por CNAE.
+// [IRRF, CSRF, INSS, observação]
+// IRRF: '714' 1,5% serviços profissionais (RIR/2018, art. 714) · '716' 1% limpeza, conservação, segurança, vigilância, locação de mão de obra (art. 716)
+//       '718' 1,5% comissões, corretagem, representação comercial, mediação (art. 718) · '723' 1,5% factoring/assessoria creditícia (art. 723)
+//       'inv' a própria prestadora recolhe (IN SRF 153/1987; Lei 7.450/1985, art. 53) · '0' fora do rol · '?' depende do serviço prestado
+// CSRF 4,65%: Lei 10.833/2003, art. 30; IN SRF 459/2004, art. 1º. 's' sim · 'n' não · '?' depende
+// INSS 11%: Lei 8.212/1991, art. 31; IN RFB 2.110/2022. 'e' empreitada ou cessão (art. 111) · 'c' só cessão de mão de obra (art. 112) · 'n' fora dos arts. 111 e 112 · '?' depende
+const RURAL='Serviço rural: INSS 11% na empreitada ou cessão de mão de obra (IN RFB 2.110/2022, art. 111, IV). Não há IRRF nem CSRF.';
+const CC='Construção civil: sem IRRF e sem CSRF (PN CST 8/1986). INSS 11% na empreitada ou cessão de mão de obra (IN RFB 2.110/2022, art. 111, III).';
+const COM='Comissão, corretagem ou mediação: IRRF 1,5% (RIR/2018, art. 718). Não há CSRF: o serviço não está na lista da IN SRF 459/2004, art. 1º.';
+const LIMP='Limpeza e conservação: IRRF 1% (RIR/2018, art. 716), CSRF (IN SRF 459/2004, art. 1º) e INSS 11% na empreitada ou cessão (IN RFB 2.110/2022, art. 111, I).';
+const PLANO='Plano a preço pré-estabelecido (valor fixo, independente do uso): sem IRRF e sem CSRF. Plano por custo operacional (o cliente paga pelo uso): IRRF 1,5% e CSRF (ADI RFB 9/2014).';
+const RET={
+'01.01':['714','s','n','Análise e desenvolvimento de sistemas sob encomenda (RIR/2018, art. 714, XXX).'],
+'01.02':['714','s','n','Programação (RIR/2018, art. 714, XXX).'],
+'01.03':['0','n','?','Processamento de dados em sentido estrito (entrada, compilação e manipulação) não está no rol do art. 714 (SC Cosit 77/2019). INSS 11% só se for digitação ou preparação de dados, como escaneamento (IN RFB 2.110/2022, art. 111, V e VI).'],
+'01.04':['714','s','n','Elaboração de programas (RIR/2018, art. 714, XXX).'],
+'01.05':['?','?','n','Software sob encomenda (uso exclusivo do cliente): IRRF 1,5% e CSRF. Software de prateleira (uso geral), inclusive licença ou aluguel: sem IRRF (ADI RFB 7/2017; SC Cosit 407/2017).'],
+'01.06':['714','s','n','Assessoria e consultoria em informática (RIR/2018, art. 714, VI e XII).'],
+'01.07':['?','s','n','Suporte e manutenção: CSRF 4,65% (manutenção, IN SRF 459/2004, art. 1º). IRRF 1,5% só se o software for sob encomenda, inclusive melhorias e novas funcionalidades; software de uso geral: sem IRRF (ADI RFB 7/2017).'],
+'01.08':['?','?','n','IRRF 1,5% e CSRF se for desenvolvimento de sistema ou programação sob encomenda (RIR/2018, art. 714, XXX; SC Disit/SRRF08 445/2010).'],
+'02.01':['714','s','n','Pesquisa em geral (RIR/2018, art. 714, XXVIII).'],
+'04.01':['714','s','c','Medicina e biomedicina (RIR/2018, art. 714, X e XXIV).'],
+'04.02':['714','s','c','Análises clínicas e radiologia estão no rol (RIR/2018, art. 714, III e XXXIV; SC Cosit 87/2019).'],
+'04.03':['714','s','c','Clínicas e laboratórios retêm (SC Cosit 87/2019). Só fica fora a medicina prestada por ambulatório, banco de sangue, casa de saúde, casa de recuperação ou repouso, hospital e pronto-socorro (RIR/2018, art. 714, XXIV).'],
+'04.04':['?','?','c','Instrumentação cirúrgica não consta expressamente no rol do art. 714 do RIR/2018. Retém como medicina só se for serviço médico.'],
+'04.05':['?','?','c','Acupuntura não consta expressamente no rol do art. 714. Retém como medicina (inciso XXIV) quando for serviço médico.'],
+'04.06':['0','n','c','Enfermagem não está no rol do art. 714 do RIR/2018.'],
+'04.07':['0','n','c','Serviços farmacêuticos não estão no rol do art. 714 do RIR/2018.'],
+'04.08':['714','s','c','Fisioterapia, fonoaudiologia e terapia ocupacional (RIR/2018, art. 714, XX, XXI e XXXVII).'],
+'04.09':['?','?','c','Radioterapia (art. 714, XXXIV) e terapias médicas (medicina, XXIV) retêm. Se prestadas por hospital ou ambulatório, vale a exceção do inciso XXIV.'],
+'04.10':['714','s','c','Nutricionismo e dietética (RIR/2018, art. 714, XXV).'],
+'04.11':['?','?','c','Obstetrícia: retém como medicina (art. 714, XXIV) se prestada por médico. Parteira não consta no rol.'],
+'04.12':['714','s','c','Odontologia (RIR/2018, art. 714, XXVI).'],
+'04.13':['?','?','c','Ortóptica não consta expressamente no rol do art. 714 do RIR/2018.'],
+'04.14':['714','s','n','Prótese (RIR/2018, art. 714, XXXI).'],
+'04.15':['714','s','c','Psicanálise (RIR/2018, art. 714, XXXII).'],
+'04.16':['714','s','c','Psicologia (RIR/2018, art. 714, XXXII).'],
+'04.17':['0','n','c','Casa de recuperação ou repouso sob orientação médica: exceção do art. 714, XXIV do RIR/2018. Asilos, abrigos e creches não estão no rol.'],
+'04.18':['714','s','c','Medicina (RIR/2018, art. 714, XXIV).'],
+'04.19':['0','n','c','Banco de sangue: exceção do art. 714, XXIV do RIR/2018.'],
+'04.20':['?','?','c','Coleta de material biológico: retém se for análise clínica laboratorial (art. 714, III).'],
+'04.21':['?','?','c','Atendimento móvel com médico (UTI móvel): medicina (art. 714, XXIV); a exceção do inciso cobre o pronto-socorro. Remoção de pacientes sem atendimento médico não está no rol.'],
+'04.22':['?','?','n',PLANO],
+'04.23':['?','?','n',PLANO],
+'05.01':['714','s','n','Veterinária (RIR/2018, art. 714, XL).'],
+'05.02':['714','s','n','Veterinária (art. 714, XL). A exceção de hospital e ambulatório vale só para a medicina humana (inciso XXIV).'],
+'05.03':['714','s','n','Veterinária (RIR/2018, art. 714, XL).'],
+'05.04':['?','?','e','Inseminação de animais é serviço rural: INSS 11% (IN RFB 2.110/2022, art. 111, IV). IRRF e CSRF só se for prestada como serviço veterinário (art. 714, XL).'],
+'05.05':['?','?','n','Retém como veterinária (art. 714, XL) se o serviço for veterinário.'],
+'05.06':['?','?','n','Retém como veterinária (art. 714, XL) se o serviço for veterinário.'],
+'05.07':['714','s','n','Veterinária (RIR/2018, art. 714, XL).'],
+'07.01':['714','s','n','Engenharia, arquitetura, agronomia, geologia e urbanismo como atividade intelectual (RIR/2018, art. 714, V, XVII, XXII e XXXIX). Ligado à execução da obra no mesmo contrato: sem IRRF (PN CST 8/1986).'],
+'07.02':['0','n','e',CC],
+'07.03':['714','s','n','Elaboração de projetos e planejamento (RIR/2018, art. 714, XVI e XXIX). Projeto ligado à execução da obra no mesmo contrato: sem IRRF (PN CST 8/1986, item 16).'],
+'07.04':['0','n','e',CC],
+'07.05':['0','?','e','Reforma e reparação de edificação é construção civil: sem IRRF; INSS 11% (IN RFB 2.110/2022, art. 111, III). CSRF 4,65% se o contrato for de manutenção ou conservação da edificação (IN SRF 459/2004, art. 1º).'],
+'07.06':['0','n','e',CC],
+'07.07':['0','n','e',CC],
+'07.08':['0','n','e',CC],
+'07.09':['?','?','?','Varrição é limpeza: IRRF 1% (art. 716), CSRF e INSS 11%. Coleta, transporte, tratamento e destinação de resíduos não são limpeza: sem IRRF (SC Cosit 99.009/2018). INSS só com cessão de mão de obra, e não com contêineres ou caçambas (IN RFB 2.110/2022, art. 112, V; SC Cosit 116/2017).'],
+'07.10':['716','s','e',LIMP],
+'07.11':['0','n','n','Decoração e design de interiores não estão no rol de retenção.'],
+'07.12':['0','n','n','Tratamento de efluentes e descontaminação não estão no rol de retenção.'],
+'07.13':['716','s','e','Dedetização, desratização e controle de pragas urbanas são limpeza e conservação: IRRF 1% (art. 716), CSRF (IN SRF 459/2004, art. 1º) e INSS 11% na empreitada ou cessão (SC Cosit 142/2019; IN RFB 2.110/2022, art. 111, I).'],
+'07.16':['0','n','e',RURAL],
+'07.17':['0','n','e',CC],
+'07.18':['?','?','e','Dragagem é obra de construção civil: sem IRRF; INSS 11% (art. 111, III). Se for limpeza: IRRF 1% e CSRF (RIR/2018, art. 716; IN SRF 459/2004).'],
+'07.19':['714','s','n','Fiscalização de obras de engenharia (RIR/2018, art. 714, XVII; PN CST 8/1986, item 21).'],
+'07.20':['?','?','n','Aerofotogrametria, cartografia e topografia retêm como engenharia se forem atividade intelectual (art. 714, XVII).'],
+'07.21':['0','n','?','Prospecção e perfuração de poços de petróleo e gás estão fora do IRRF (PN CST 8/1986, item 19). INSS 11% se for construção civil ou cessão de mão de obra.'],
+'08.01':['714','s','c','Ensino e treinamento (RIR/2018, art. 714, XVIII).'],
+'08.02':['714','s','c','Ensino e treinamento (art. 714, XVIII). Orientação pedagógica e avaliação de conhecimentos prestadas isoladamente: sem retenção (SC Cosit 50/2014).'],
+'09.02':['inv','n','n','Comissão na venda de passagens, excursões ou viagens: a própria agência recolhe o IRRF 1,5%; o cliente não retém (IN SRF 153/1987).'],
+'10.01':['718','n','n',COM],
+'10.02':['inv','n','n','Comissões em títulos, valores mobiliários e bolsas: a própria corretora recolhe o IRRF (IN SRF 153/1987).'],
+'10.03':['718','n','n',COM],'10.04':['718','n','n',COM],'10.05':['718','n','n',COM],'10.06':['718','n','n',COM],
+'10.08':['inv','n','n','Propaganda e publicidade: a própria agência recolhe o IRRF 1,5% (RIR/2018, art. 718; Lei 7.450/1985, art. 53). Veiculação não tem IRRF (SC Disit/SRRF09 9032/2018).'],
+'10.09':['718','n','n','Representação comercial: IRRF 1,5% (RIR/2018, art. 718). Não há CSRF (fora da lista da IN SRF 459/2004).'],
+'11.01':['0','n','n','Guarda e estacionamento não é segurança ou vigilância (SC Cosit 36/2018).'],
+'11.02':['716','s','e','Vigilância e segurança: IRRF 1% (RIR/2018, art. 716), CSRF (IN SRF 459/2004, art. 1º) e INSS 11% (IN RFB 2.110/2022, art. 111, II).'],
+'11.03':['716','s','e','Escolta é segurança: IRRF 1% (art. 716) e CSRF (IN SRF 459/2004, art. 1º). INSS 11% (IN RFB 2.110/2022, art. 111, II).'],
+'11.04':['0','n','c','Carga, descarga, acondicionamento e movimentação: INSS 11% só com cessão de mão de obra (IN RFB 2.110/2022, art. 112, III e XX).'],
+'11.05':['716','s','n','Rastreamento e monitoramento por satélite são segurança para IRRF e CSRF (SC Cosit 41/2010). Monitoramento eletrônico não tem INSS (IN RFB 2.110/2022, art. 111, parágrafo único).'],
+'12.08':['714','s','c','Organização de feiras e congêneres (RIR/2018, art. 714, XXVII).'],
+'12.13':['0','n','c','Produção de espetáculos: sem IRRF. INSS só com cessão de mão de obra (promoção de eventos, IN RFB 2.110/2022, art. 112, XXI).'],
+'13.04':['0','n','?','Digitalização e escaneamento são preparação de dados: INSS 11% na empreitada ou cessão, salvo empreitada nas dependências da contratada (IN RFB 2.110/2022, arts. 111, VI, e 114; SC Cosit 131/2015).'],
+'14.01':['0','?','c','Manutenção: CSRF 4,65%, exceto conserto isolado de bem defeituoso (IN SRF 459/2004, art. 1º). Sem IRRF. INSS 11% só com equipe à disposição do cliente (IN RFB 2.110/2022, art. 112, XIV).'],
+'14.02':['0','?','c','Assistência técnica: CSRF 4,65% se for manutenção, não conserto isolado (IN SRF 459/2004, art. 1º). Assistência técnica do ramo do prestador não é assessoria (RIR/2018, art. 714, VI). INSS só com cessão (art. 112, XIV).'],
+'14.03':['0','?','n','Recondicionamento de motores: CSRF se for manutenção, não conserto isolado (IN SRF 459/2004, art. 1º).'],
+'14.06':['0','n','c','Montagem e instalação: INSS 11% só com cessão de mão de obra (IN RFB 2.110/2022, art. 112, XV). Instalação fixada ao imóvel é construção civil (art. 111, III).'],
+'14.12':['0','?','n','Funilaria: CSRF se for manutenção de veículos, não conserto isolado (IN SRF 459/2004, art. 1º).'],
+'14.14':['0','n','c','Operação de guindaste e reboque: INSS 11% só com cessão de mão de obra (IN RFB 2.110/2022, art. 112, XVI).'],
+'15.10':['0','n','c','Cobrança: INSS 11% só com cessão de mão de obra (IN RFB 2.110/2022, art. 112, IV).'],
+'16.01':['0','n','c','Transporte de passageiros: INSS 11% só com cessão de mão de obra (IN RFB 2.110/2022, art. 112, XVIII).'],
+'16.02':['0','n','?','Transporte de passageiros: INSS 11% só com cessão de mão de obra (art. 112, XVIII). Transporte de cargas: sem INSS (IN RFB 2.110/2022, art. 114).'],
+'17.01':['714','s','n','Assessoria e consultoria de natureza profissional (RIR/2018, art. 714, VI e XII; SC Cosit 50/2014).'],
+'17.02':['0','n','?','Digitação: INSS 11% na empreitada ou cessão (IN RFB 2.110/2022, art. 111, V). Secretaria, expediente e teleatendimento: INSS só com cessão (art. 112, XXII e XXIV). Não há IRRF nem CSRF.'],
+'17.03':['714','s','n','Planejamento (RIR/2018, art. 714, XXIX).'],
+'17.04':['718','n','n','Recrutamento, seleção e agenciamento de mão de obra é mediação de negócios: IRRF 1,5% (RIR/2018, art. 718; SC Cosit 24/2013).'],
+'17.05':['716','s','e','Locação de mão de obra e trabalho temporário: IRRF 1% (RIR/2018, art. 716), CSRF (IN SRF 459/2004, art. 1º) e INSS 11% (IN RFB 2.110/2022, art. 110).'],
+'17.06':['inv','n','n','Agência de propaganda: a própria agência recolhe o IRRF 1,5% (RIR/2018, art. 718; Lei 7.450/1985, art. 53).'],
+'17.08':['0','n','n','Franquia não está no rol de retenção.'],
+'17.09':['714','s','n','Perícias e análises técnicas (RIR/2018, art. 714, IV e IX).'],
+'17.10':['714','s','c','Organização de feiras, congressos e congêneres (RIR/2018, art. 714, XXVII).'],
+'17.11':['0','n','c','Organização de festas e bufê: sem IRRF. INSS só com cessão de mão de obra (copa e promoção de eventos, IN RFB 2.110/2022, art. 112, VI e XXI).'],
+'17.12':['714','s','n','Administração de bens ou negócios em geral (RIR/2018, art. 714, I).'],
+'17.13':['714','s','n','Leilão (RIR/2018, art. 714, XXIII).'],
+'17.14':['714','s','n','Advocacia (RIR/2018, art. 714, II). Não há INSS: advocacia não está nos arts. 111 e 112 da IN RFB 2.110/2022.'],
+'17.15':['0','n','n','Arbitragem e atividades auxiliares da justiça não estão no rol do art. 714 do RIR/2018.'],
+'17.16':['714','s','n','Auditoria e perícia (RIR/2018, art. 714, VIII e IX).'],
+'17.17':['?','?','n','Análise de organização e métodos: retém se for consultoria ou planejamento de natureza profissional (art. 714, XII e XXIX).'],
+'17.18':['714','s','n','Cálculo em geral e atuária (RIR/2018, art. 714, XI).'],
+'17.19':['714','s','n','Contabilidade (RIR/2018, art. 714, XIII).'],
+'17.20':['714','s','n','Economia e consultoria (RIR/2018, art. 714, XII e XV).'],
+'17.21':['714','s','n','Estatística (RIR/2018, art. 714, XIX).'],
+'17.22':['?','?','c','Cobrança não está no rol do art. 714. IRRF e CSRF só se for administração de contas a receber (RIR/2018, art. 723; IN SRF 459/2004, art. 1º). INSS só com cessão (IN RFB 2.110/2022, art. 112, IV).'],
+'17.23':['723','s','n','Factoring e assessoria creditícia: IRRF 1,5% só sobre a comissão ad valorem (RIR/2018, art. 723; ADI RFB 10/2007) e CSRF (IN SRF 459/2004, art. 1º).'],
+'17.24':['714','s','c','Palestras e seminários: ensino e treinamento (RIR/2018, art. 714, XVIII).'],
+'17.25':['0','n','n','Veiculação de anúncios não tem IRRF (SC Disit/SRRF09 9032/2018).'],
+'18.01':['714','s','n','Avaliação e perícia (RIR/2018, art. 714, IX).'],
+'20.01':['0','n','?','INSS 11% só com cessão de mão de obra (operação de terminal e movimentação, IN RFB 2.110/2022, art. 112). Trabalhador avulso por sindicato ou OGMO: sem retenção (art. 114).'],
+'20.02':['0','n','?','INSS 11% só com cessão de mão de obra (operação de terminal, IN RFB 2.110/2022, art. 112, XVII).'],
+'20.03':['0','n','c','Operação de terminal de transporte: INSS 11% só com cessão (IN RFB 2.110/2022, art. 112, XVII).'],
+'23.01':['?','?','n','Comunicação visual e design não estão no rol; desenho técnico está (RIR/2018, art. 714, XIV).'],
+'26.01':['0','n','c','Coleta e entrega de documentos e encomendas: INSS 11% só com cessão (IN RFB 2.110/2022, art. 112, XI).'],
+'27.01':['714','s','n','Assistência social (RIR/2018, art. 714, VII). Entidade imune ou isenta não sofre IRRF (IN SRF 23/1986).'],
+'28.01':['714','s','n','Avaliação (RIR/2018, art. 714, IX).'],
+'30.01':['714','s','n','Biologia e química (RIR/2018, art. 714, X e XXXIII).'],
+'31.01':['?','?','?','Serviços técnicos: IRRF e CSRF se for engenharia de natureza intelectual (art. 714, XVII). Manutenção tem CSRF (IN SRF 459/2004). Instalação, montagem e operação de equipamentos têm INSS só com cessão (IN RFB 2.110/2022, art. 112).'],
+'32.01':['714','s','n','Desenho técnico (RIR/2018, art. 714, XIV).'],
+'33.01':['714','s','n','Despachante (RIR/2018, art. 714, XXXVI; SC Cosit 162/2018).'],
+'34.01':['0','n','n','Investigação particular não está no rol do art. 714 do RIR/2018.'],
+'35.01':['?','?','n','Relações públicas está no rol (RIR/2018, art. 714, XXXV); jornalismo e reportagem não estão.'],
+'36.01':['0','n','n','Meteorologia não está no rol do art. 714 do RIR/2018.']};
+// Exceções por CNAE (prefixo do código de 9 dígitos da planilha), que prevalecem sobre o item
+const RETC={
+'04.01':[['86101',['0','n','c','Prestado por hospital ou pronto-socorro: exceção do RIR/2018, art. 714, XXIV, e da IN SRF 459/2004. Sem IRRF e sem CSRF. Serviço médico de outra PJ dentro do hospital sofre retenção (SC Disit/SRRF09 9017/2018).']]],
+'09.02':[['799020002',['inv','n','n','Comissão na venda de passagens: a própria agência recolhe o IRRF 1,5% (IN SRF 153/1987).']],
+  ['79902',['718','n','n','Comissão na venda de ingressos e reservas é mediação de negócios: IRRF 1,5% retido pelo cliente (RIR/2018, art. 718). A regra da IN SRF 153/1987 vale só para passagens, excursões e viagens.']],
+  ['93298',['0','n','n','Exploração de passeios e locação de embarcações não está no rol de retenção.']],
+  ['49299',['0','n','n','Excursão em veículo próprio é transporte, não comissão: fora do rol de retenção.']]],
+'04.03':[['86101',['0','n','c','Hospital e pronto-socorro: exceção do RIR/2018, art. 714, XXIV, e da IN SRF 459/2004. Sem IRRF e sem CSRF. Serviço médico de outra PJ dentro do hospital sofre retenção (SC Disit/SRRF09 9017/2018).']],
+  ['863050303',['714','s','c','Clínica restrita a consultas não é ambulatório: IRRF 1,5% e CSRF (RIR/2018, art. 714, XXIV).']],
+  ['86305',['?','?','c','Ambulatório: fica fora da retenção só se o serviço for prestado no ambiente físico do ambulatório, sob subordinação técnica e administrativa da PJ (RIR/2018, art. 714, XXIV; IN SRF 459/2004). Ter estrutura empresarial não basta (SC Disit/SRRF09 9017/2018).']],
+  ['871150102',['?','?','c','Centro médico geriátrico: exceção só se for casa de saúde, recuperação ou repouso sob orientação médica (RIR/2018, art. 714, XXIV).']]],
+'04.19':[['869090201',['?','?','c','A exceção do RIR/2018 (art. 714, XXIV) cita banco de sangue. Para banco de leite humano não há previsão expressa.']]],
+'05.01':[['750010009',['?','?','n','Zootecnia não consta expressamente no rol do art. 714 do RIR/2018.']]],
+'05.08':[['01628',['0','n','e',RURAL]]],
+'07.10':[['42219',['0','s','c','Manutenção de redes: CSRF 4,65% (manutenção, IN SRF 459/2004, art. 1º). INSS 11% só com cessão de mão de obra (SC Cosit 238/2019). Sem IRRF.']],
+  ['43215',['0','s','e','Manutenção elétrica de edificação: CSRF (manutenção, IN SRF 459/2004, art. 1º). Serviço de construção civil: INSS 11% (IN RFB 2.110/2022, art. 111, III). Sem IRRF.']],
+  ['433049906',['?','s','e','Manutenção e conservação de imóveis: CSRF (IN SRF 459/2004, art. 1º) e INSS 11% (art. 111). IRRF 1% só se for limpeza ou conservação (RIR/2018, art. 716); reparo de obra: sem IRRF.']],
+  ['43118',['0','n','e',CC]],
+  ['016289903',['0','n','e',RURAL]]],
+'07.11':[['81303',['716','s','e','Conservação de jardins é limpeza e conservação: IRRF 1% (RIR/2018, art. 716), CSRF (IN SRF 459/2004, art. 1º) e INSS 11% (IN RFB 2.110/2022, art. 111, I).']],
+  ['01610',['0','n','e',RURAL]]],
+'07.13':[['01610',['0','n','e',RURAL]],
+  ['02306',['0','n','e',RURAL]],
+  ['812900004',['?','?','?','Esterilização de objetos: retém como limpeza (IRRF 1%, CSRF e INSS) só se for higienização do ambiente do cliente.']]],
+'07.20':[['711970201',['714','s','n','Geologia (RIR/2018, art. 714, XXII).']],
+  ['742000201',['0','n','n','Produção de fotografias não está no rol de retenção.']]],
+'08.02':[['855030202',['?','?','c','Avaliação de conhecimentos prestada isoladamente: sem retenção. Retém se fizer parte de ensino e treinamento (SC Cosit 50/2014).']]],
+'10.01':[['66126',['inv','n','n','Comissões de operações de câmbio: a própria corretora recolhe o IRRF (IN SRF 153/1987).']]],
+'10.10':[['532020202',['0','n','c','Distribuição e entrega de jornais: INSS 11% só com cessão de mão de obra (IN RFB 2.110/2022, art. 112, IX).']]],
+'11.01':[['960929907',['0','n','c','Manobra de veículos: INSS 11% só com cessão de mão de obra (IN RFB 2.110/2022, art. 112, XVI).']]],
+'11.02':[['802000101',['716','s','n','Monitoramento é segurança para IRRF e CSRF (SC Cosit 41/2010). Monitoramento eletrônico não tem INSS (IN RFB 2.110/2022, art. 111, parágrafo único).']],
+  ['522909906',['?','?','?','Monitoramento de trânsito: retém como segurança só se o serviço tiver essa finalidade (RIR/2018, art. 716).']]],
+'14.01':[['432230202',['0','s','e','Manutenção de ar-condicionado central não feita pelo fabricante é construção civil: INSS 11% (SC Cosit 643/2017). CSRF (manutenção, IN SRF 459/2004).']],
+  ['432910302',['0','s','e','Manutenção de elevadores e escadas rolantes não feita pelo fabricante é construção civil: INSS 11% (SC Disit/SRRF08 8004/2019). Feita pelo fabricante: INSS só com cessão. CSRF (manutenção, IN SRF 459/2004).']],
+  ['43223',['0','s','e','Manutenção de instalação predial (hidráulica, gás, incêndio): construção civil, INSS 11% (IN RFB 2.110/2022, art. 111, III) e CSRF (manutenção, IN SRF 459/2004).']],
+  ['432910402',['0','s','e','Manutenção de iluminação pública: construção civil, INSS 11% (art. 111, III) e CSRF (manutenção, IN SRF 459/2004).']],
+  ['524019902',['716','s','e','Limpeza de aeronaves: limpeza (RIR/2018, art. 716; IN SRF 459/2004) e INSS 11% (SC Disit/SRRF05 54/2009).']],
+  ['45200050',['?','?','e','Lavagem de veículos é limpeza para o INSS: 11% na empreitada ou cessão (SC Cosit 465/2017). IRRF 1% e CSRF se o contrato for de limpeza.']]],
+'14.02':[['711200004',['714','s','n','Engenharia (RIR/2018, art. 714, XVII).']]],
+'14.06':[['432230203',['0','n','e',CC]],
+  ['439910201',['0','n','e',CC]]],
+'14.13':[['433040202',['0','n','e',CC]]],
+'17.01':[['0161099',['0','n','e',RURAL]],
+  ['0162899',['0','n','e',RURAL]],
+  ['0311604',['0','n','e',RURAL]],
+  ['0312404',['0','n','e',RURAL]],
+  ['0321305',['0','n','e',RURAL]],
+  ['0322107',['0','n','e',RURAL]],
+  ['023060009',['714','s','n','Consultoria técnica (RIR/2018, art. 714, VI e XII).']],
+  ['02306001',['?','?','?','Apoio à produção florestal: INSS se for serviço rural (art. 111, IV); IRRF e CSRF só se for consultoria ou engenharia.']],
+  ['023060099',['?','?','?','Apoio à produção florestal: INSS se for serviço rural (art. 111, IV); IRRF e CSRF só se for consultoria ou engenharia.']],
+  ['829970101',['0','n','c','Leitura de medidores: INSS 11% só com cessão (IN RFB 2.110/2022, art. 112, XIII).']],
+  ['63194',['0','n','n','Certificação digital não está no rol de retenção.']],
+  ['96092',['0','n','n','Serviço pessoal fora do rol de retenção.']],
+  ['829970501',['?','?','n','Levantamento de fundos: confirmar se é assessoria de natureza profissional (art. 714, VI).']],
+  ['829979904',['?','?','?','Prevenção de incêndio por brigada: confirmar se é segurança (art. 716) ou cessão de mão de obra.']],
+  ['866070001',['?','?','?','Apoio à gestão de saúde: confirmar o serviço prestado.']],
+  ['855030201',['?','?','c','Apoio à educação: retém como ensino e treinamento (art. 714, XVIII) só se o serviço for de ensino.']],
+  ['66291',['?','?','n','Atividade auxiliar de seguros: comissão tem IRRF 1,5% (art. 718); consultoria, 1,5% e CSRF (art. 714).']],
+  ['66193',['?','?','n','Confirmar o serviço prestado.']],
+  ['63992',['?','?','n','Confirmar o serviço prestado.']],
+  ['829979999',['?','?','?','Confirmar o serviço prestado.']],
+  ['749019999',['?','?','?','Confirmar o serviço prestado.']]],
+'17.02':[['58',['0','n','n','Edição de livros, jornais e revistas não está no rol de retenção.']],
+  ['749010101',['714','s','n','Tradução ou interpretação comercial (RIR/2018, art. 714, XXXVIII).']],
+  ['822020002',['0','n','e','Digitação: INSS 11% na empreitada ou cessão (IN RFB 2.110/2022, art. 111, V). Sem IRRF e CSRF.']],
+  ['822020001',['0','n','c','Teleatendimento: INSS 11% só com cessão (IN RFB 2.110/2022, art. 112, XXIV).']],
+  ['52290',['0','n','n','Serviço auxiliar de transporte fora do rol de retenção.']]],
+'17.03':[['66118',['0','n','n','Bolsa de valores e de mercadorias não está no rol de retenção.']],
+  ['52508',['?','?','n','Organização logística: retém como planejamento (art. 714, XXIX) só se o serviço for de planejamento.']],
+  ['351150201',['?','?','n','Confirmar se o serviço é planejamento (art. 714, XXIX).']]],
+'17.06':[['731900201',['inv','n','c','Promoção de vendas como propaganda: a própria agência recolhe o IRRF (RIR/2018, art. 718). INSS 11% só com cessão (IN RFB 2.110/2022, art. 112, XXI).']],
+  ['829979911',['0','n','n','Pintura de faixas não está no rol de retenção.']]],
+'17.12':[['35123',['0','n','n','Transmissão de energia não está no rol de retenção.']],
+  ['37011',['?','?','n','Gestão de redes de esgoto: confirmar se é administração de negócios (art. 714, I).']],
+  ['52311',['?','?','?','Administração portuária: confirmar o serviço prestado.']],
+  ['6461',['?','?','n','Holding: confirmar se cobra administração de negócios (art. 714, I).']],
+  ['6462',['?','?','n','Holding: confirmar se cobra administração de negócios (art. 714, I).']],
+  ['6463',['?','?','n','Confirmar se cobra administração de negócios (art. 714, I).']],
+  ['66304',['?','?','n','Administração de fundos: o art. 714, I exclui consórcios e fundos mútuos para aquisição de bens.']],
+  ['439910101',['714','s','n','Administração de obras (PN CST 8/1986, item 21; RIR/2018, art. 714, I).']]],
+'24.01':[['421110201',['0','n','e','Sinalização de vias é construção civil (IN RFB 2.110/2022, art. 111, III).']]],
+'26.01':[['0220',['0','n','e','Coleta de produtos florestais é serviço rural (IN RFB 2.110/2022, art. 111, IV).']],
+  ['801290001',['716','s','?','Transporte de valores é segurança: IRRF 1% (ADN Cosit 6/2000) e CSRF (IN SRF 459/2004, art. 1º).']]],
+'31.01':[['711979999',['714','s','n','Engenharia (RIR/2018, art. 714, XVII).']]],
+'32.01':[['741020303',['0','n','n','Design de moda não está no rol de retenção.']]],
+'35.01':[['702040007',['714','s','n','Relações públicas (RIR/2018, art. 714, XXXV).']],
+  ['702040009',['714','s','n','Relações públicas (RIR/2018, art. 714, XXXV).']]]
+};
+const FORA=['0','n','n','Serviço fora do rol de retenção: não está nos arts. 714, 716, 718 e 723 do RIR/2018, na lista da IN SRF 459/2004, art. 1º, nem nos arts. 111 e 112 da IN RFB 2.110/2022.'];
+const ret=i=>{const it=i.l.slice(0,5);for(const [p,r] of (RETC[it]||[]))if(i.c.startsWith(p))return r;return RET[it]||FORA};
 let REG='lp';try{REG=localStorage.getItem('cnae-reg')||'lp'}catch(e){}
 let VAL=1000;
 const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const st=x=>x===S||(x!=='0'&&x!==N&&x!==V)?['Sim','ok']:x===V?['Verificar','ver']:['Não','no'];
+const pill=(c,l)=>`<span class="pill ${c}">${l}</span>`;
+const IRT={'714':['1,5%','RIR/2018, art. 714'],'716':['1%','RIR/2018, art. 716'],'718':['1,5%','RIR/2018, art. 718'],'723':['1,5%','RIR/2018, art. 723']};
+const irCell=ir=>IRT[ir]?`${pill('ok','Sim')} ${IRT[ir][0]} <small>(${IRT[ir][1]})</small>`:ir==='inv'?`${pill('no','Não')} em branco <small>(a prestadora recolhe o IRRF – IN SRF 153/1987)</small>`:ir==='?'?`${pill('ver','Verificar')} depende do serviço prestado`:`${pill('no','Não')} em branco`;
+const csCell=cs=>cs==='s'?`${pill('ok','Sim')} 4,65% <small>(Lei 10.833/2003, art. 30)</small>`:cs==='?'?`${pill('ver','Verificar')} depende do serviço prestado`:`${pill('no','Não')} em branco`;
+const inCell=x=>x==='e'?`${pill('ok','Sim')} 11% na empreitada ou cessão de mão de obra <small>(IN RFB 2.110/2022, art. 111)</small>`:x==='c'?`${pill('ver','Verificar')} 11% só se houver cessão de mão de obra <small>(IN RFB 2.110/2022, art. 112)</small>`:x==='?'?`${pill('ver','Verificar')} depende do serviço prestado`:`${pill('no','Não')} em branco`;
 const regBtns=()=>`<div class="regs" role="group" aria-label="Regime">${[['lp','Lucro Presumido'],['lr','Lucro Real'],['sn','Simples Nacional']].map(([k,t])=>`<button class="reg" data-r="${k}" aria-pressed="${REG===k}">${t}</button>`).join('')}</div>`;
 function valoresSN(i){
   const inss=ret(i)[2];
-  const no='<span class="pill no">Não</span> em branco';
-  const inssTxt=inss===S?'<span class="pill ver">Verificar</span> 11% só se a empresa for do Anexo IV (construção civil, limpeza, vigilância) e houver cessão de mão de obra ou empreitada':inss===V?'<span class="pill ver">Verificar</span> 11% só se for Anexo IV com cessão de mão de obra':no;
+  const no=`${pill('no','Não')} em branco`;
+  const inssTxt=inss==='e'?`${pill('ver','Verificar')} 11% só se a atividade for tributada no Anexo IV (construção de imóveis e obras, vigilância, limpeza ou conservação), na empreitada ou cessão de mão de obra <small>(IN RFB 2.110/2022; LC 123/2006, art. 18, § 5º-C)</small>`:inss==='?'?`${pill('ver','Verificar')} 11% só se for atividade do Anexo IV com empreitada ou cessão de mão de obra`:`${no} <small>(fora do Anexo IV não há retenção – Súmula 425 do STJ)</small>`;
   return `<h2>Etapa Valores</h2>${regBtns()}
   <div class="vgrid">
     <div class="vbox"><span class="lab">Opção no Simples Nacional</span><b>Optante – ME/EPP</b><span class="note">Regime de apuração: tributos federais e municipal pelo Simples Nacional</span></div>
@@ -289,7 +500,7 @@ function valoresSN(i){
     <div class="vbox"><span class="lab">Regime Especial de Tributação</span><b>Nenhum</b><span class="note">Exigibilidade do ISSQN suspensa: Não · Benefício municipal: Não</span></div>
   </div>
   <h2>Retenções federais</h2>
-  <p class="note flag">Empresa optante pelo Simples Nacional não sofre retenção de IRRF nem de PIS/COFINS/CSLL (IN RFB 765/2007 e IN SRF 459/2004, art. 3º). O cliente PJ não deve reter.</p>
+  <p class="note flag">Empresa optante pelo Simples Nacional não sofre retenção de IRRF (IN RFB 765/2007, art. 1º) nem de PIS/COFINS/CSLL (Lei 10.833/2003, arts. 30, § 2º, e 32, III; IN SRF 459/2004, art. 3º). O cliente PJ não deve reter esses tributos.</p>
   <div class="scroll"><table class="stack"><thead><tr><th>Campo no portal</th><th>Cliente Pessoa Física</th><th>Cliente Pessoa Jurídica</th></tr></thead><tbody>
   <tr><td data-l="Campo">Tipo de retenção</td><td data-l="PF">0 – PIS/COFINS/CSLL Não Retidos</td><td data-l="PJ">0 – PIS/COFINS/CSLL Não Retidos</td></tr>
   <tr><td data-l="Campo">IRRF</td><td data-l="PF">${no}</td><td data-l="PJ">${no}</td></tr>
@@ -300,23 +511,30 @@ function valoresSN(i){
   <p class="note">Valor líquido = valor do serviço (menos o ISS, se o cliente reter).</p>
   <p class="note">IBS/CBS no Simples: em 2026 as alíquotas de teste não se aplicam ao optante (LC 214/2025, art. 348, III, “c”). O optante pode apurar e recolher IBS/CBS pelo regime regular, por opção (LC 214/2025, art. 41, §§ 3º e 4º; Decreto 12.955/2026, art. 41, § 3º). Para 2027, a opção foi feita em setembro de 2026, com nova janela em março de 2027 para o 2º semestre (Resolução CGSN nº 186/2026).</p>`;
 }
-// Observações: quando não há retenção, ou há só parte dela
+// Observações: situações do cliente ou da empresa que mudam a retenção
 function obsBox(i){
-  const [ir,cs]=ret(i);const irTxt=ir==='1.5'?'IRRF 1,5%':ir==='1'?'IRRF 1%':ir===V?'IRRF, se a atividade tiver (verificar)':'';
+  const [ir,cs,inss]=ret(i);
+  const irTxt=IRT[ir]?'IRRF '+IRT[ir][0]:ir==='?'?'IRRF, se o serviço estiver no rol':'';
   const sn=REG==='sn';
   const L=sn?[
-    ['ok','Sua empresa é optante do Simples','Nenhuma retenção federal de IRRF, PIS, COFINS ou CSLL, seja o cliente PF ou PJ.'],
-    ['tip','Envie a declaração de optante','Para o cliente PJ não reter, ele precisa ter a declaração de optante pelo Simples Nacional assinada pela sua empresa (IN SRF 459/2004 e IN SRF 765/2007). Mande junto com a primeira nota.'],
-    ['ver','Construção civil, limpeza ou vigilância (Anexo IV)','Mesmo no Simples, há INSS de 11% quando houver cessão de mão de obra ou empreitada.'],
+    ['ok','Sua empresa é optante do Simples','Nenhuma retenção federal de IRRF, PIS, COFINS ou CSLL, seja o cliente PF ou PJ (IN RFB 765/2007, art. 1º; Lei 10.833/2003, art. 32, III).'],
+    ['tip','Entregue a declaração de optante a cada pagamento','Para o cliente PJ não reter PIS/COFINS/CSLL, a empresa entrega, a cada pagamento, a declaração de optante pelo Simples Nacional em 2 vias assinadas pelo representante legal (IN SRF 459/2004, art. 11 e Anexo I, com redação da IN RFB 791/2007).'],
+    ['ver','INSS só no Anexo IV','Só sofre INSS de 11% a atividade do Anexo IV (construção de imóveis e obras de engenharia, vigilância, limpeza ou conservação) prestada por empreitada ou cessão de mão de obra. Serviço de construção prestado isoladamente, tributado no Anexo III, não sofre (Solução de Divergência Cosit 20/2013; SC Cosit 103/2017).'],
+    ['ver','Cessão de mão de obra nos Anexos III e V','Prestar serviço por cessão ou locação de mão de obra em atividade dos Anexos III ou V leva à exclusão do Simples Nacional (LC 123/2006, art. 17, XII).'],
+    ['ok','Órgão público','Órgãos da administração pública federal não retêm IR, PIS, COFINS e CSLL de optante pelo Simples Nacional (IN RFB 1.234/2012, art. 4º, XI).'],
     ['ver','Contrato ou pedido do cliente','Se o contrato ou o setor de compras do cliente prevê retenção, confira com o escritório antes de emitir. Retenção indevida não se corrige depois na nota.']
   ]:[
-    ['ok','Cliente Pessoa Física','Nenhuma retenção federal. Tipo de retenção “0 – Não Retidos”, com PIS e COFINS destacados normalmente.'],
-    [irTxt?'ver':'ok','Cliente PJ optante do Simples Nacional',irTxt?`O cliente retém só o ${irTxt}. Não retém os 4,65% de PIS/COFINS/CSLL. Tipo de retenção “0 – Não Retidos” e IRRF preenchido (SC Cosit 10/2018).`:'Esta atividade não tem IRRF, então não há retenção. Tipo de retenção “0 – Não Retidos”.'],
-    ['ver','Cliente é cooperativa (ex.: Unimed)','Cooperativa tomadora retém como qualquer PJ: '+(irTxt||cs===S?[irTxt,cs===S?'CSRF 4,65%':''].filter(Boolean).join(' + '):'nesta atividade não há retenção')+'.'],
-    ['ver','Sua empresa é cooperativa de trabalho','Quem paga a cooperativa retém IRRF 1,5% (art. 719 do RIR/2018) e PIS 0,65% + COFINS 3% = 3,65%. Não há retenção de CSLL (IN SRF 459/2004, art. 3º).'],
-    ['ver','Cliente é órgão público','Órgão federal faz uma retenção única com percentuais próprios da IN RFB 1.234/2012. Estados e municípios retêm o IRRF (STF, Tema 1.130). Fale com o escritório antes de emitir.'],
-    ['ok','Valores pequenos','IRRF de até R$ 10,00 não é retido. PIS/COFINS/CSLL de até R$ 10,00 também não.'],
-    ['ok','Exportação de serviço','Sem retenções federais quando a nota for de exportação (não incidência).'],
+    ['ok','Cliente Pessoa Física','Nenhuma retenção federal: só pessoa jurídica é fonte pagadora obrigada a reter (RIR/2018, art. 714; Lei 10.833/2003, art. 30). Tipo de retenção “0 – Não Retidos”, com PIS e COFINS destacados.'],
+    [irTxt||inss!=='n'?'ver':'ok','Cliente PJ optante do Simples Nacional',(irTxt?`O cliente retém o ${irTxt} (SC Cosit 627/2017). `:'')+'Não retém os 4,65% de PIS/COFINS/CSLL'+(inss!=='n'?', mas retém o INSS de 11% se houver empreitada ou cessão de mão de obra':'')+'. Tipo de retenção “0 – Não Retidos”.'],
+    [cs!=='n'?'ver':'ok','Cliente é condomínio edilício','Condomínio não retém IRRF (SC Cosit 17/2017), mas retém PIS/COFINS/CSLL'+(cs==='n'?' quando houver; nesta atividade não há':' (IN SRF 459/2004, art. 1º, § 1º, IV)')+'.'],
+    ['ver','Cliente é cooperativa, associação ou fundação','Retém como qualquer PJ de direito privado (IN SRF 459/2004, art. 1º, § 1º).'],
+    ['ver','Sua empresa é cooperativa de trabalho','O cliente retém IRRF 1,5% só sobre os serviços pessoais dos cooperados, discriminados na nota (RIR/2018, art. 719; ADN Cosit 1/1993), e PIS 0,65% + COFINS 3%. Não há retenção de CSLL sobre atos cooperados (Lei 10.833/2003, art. 32, I; IN SRF 459/2004, art. 5º).'],
+    ...(i.l.startsWith('04.')?[['ok','Plano de saúde a preço fixo','Cooperativa médica ou operadora de plano com preço pré-estabelecido não sofre IRRF nem PIS/COFINS/CSLL. Por custo operacional, sofre (ADI RFB 9/2014).']]:[]),
+    ['ver','Cliente é órgão público','Órgão federal faz uma retenção única com percentuais próprios (IN RFB 1.234/2012). Estados e municípios retêm o IRRF (STF, Tema 1.130). Fale com o escritório antes de emitir.'],
+    ['ok','Sua empresa é imune ou isenta','Entidade imune ou isenta de IR não sofre IRRF (IN SRF 23/1986). Se a isenção ou alíquota zero for de PIS/COFINS/CSLL, retém só o que não é isento, e a nota deve citar o fundamento legal (Lei 10.833/2003, art. 31, § 2º; IN SRF 459/2004, art. 2º).'],
+    ['ok','Valores pequenos','IRRF de até R$ 10,00 não é retido (Lei 9.430/1996, art. 67). PIS/COFINS/CSLL de até R$ 10,00 também não (Lei 10.833/2003, art. 31, § 3º). INSS abaixo de R$ 10,00 não é retido (IN RFB 2.110/2022, art. 115).'],
+    ['ver','Dispensa do INSS','Não há retenção de INSS se a empresa não tem empregados, o serviço é do sócio e o faturamento do mês anterior não passou de 2 vezes o teto do salário de contribuição. Também não há em profissão regulamentada ou treinamento prestados só pelos sócios, sem empregados. Nos dois casos, entregue declaração ao cliente (IN RFB 2.110/2022, art. 115).'],
+    ['ver','Empresa na desoneração da folha','Se sua empresa recolhe a CPRB (Lei 12.546/2011), a retenção de INSS é de 3,5%, com declaração ao cliente e destaque na nota (IN RFB 1.436/2013, art. 9º).'],
     ['ver','Contrato ou pedido do cliente','Leia o contrato ou o pedido de compra. Se o cliente prevê uma retenção diferente da tabela acima, confira com o escritório antes de emitir. Retenção indevida não se corrige depois na nota.']
   ];
   return `<h2>Observações sobre retenção</h2><div class="obs">${L.map(([k,t,d])=>`<div class="ob ${k}"><span class="pill ${k==='ok'?'no':k==='tip'?'ok':'ver'}">${k==='ok'?'Sem retenção':k==='tip'?'Dica':'Atenção'}</span><b>${esc(t)}</b><p>${esc(d)}</p></div>`).join('')}</div>`;
@@ -327,28 +545,27 @@ function valores(i){
 function valoresLP(i){
   const [ir,cs,inss,obs]=ret(i);
   const pis=REG==='lp'?0.65:1.65,cof=REG==='lp'?3:7.6;
-  const irp=ir==='1.5'?1.5:ir==='1'?1:0, csp=cs===S?4.65:0, inp=inss===S?11:0;
+  const irp=IRT[ir]?(ir==='716'?1:1.5):0, csp=cs==='s'?4.65:0, inp=inss==='e'?11:0;
   const rIR=VAL*irp/100,rCS=VAL*csp/100,rIN=VAL*inp/100;
-  const tipo=cs===S?'3 – PIS/COFINS/CSLL Retidos':cs===V?'3 se o cliente reter; senão 0':'0 – PIS/COFINS/CSLL Não Retidos';
-  const cell=(x,txt)=>{const [l,c]=st(x);return `<span class="pill ${c}">${l}</span> ${txt}`};
+  const tipo=cs==='s'?'3 – PIS/COFINS/CSLL Retidos':cs==='?'?'3 se o cliente reter; senão 0':'0 – PIS/COFINS/CSLL Não Retidos';
   return `<h2>Etapa Valores</h2>${regBtns()}
   <div class="vgrid">
     <div class="vbox"><span class="lab">Situação Tributária do PIS/COFINS</span><b>01 – Alíquota Básica</b><span class="note">PIS ${String(pis).replace('.',',')}% · COFINS ${String(cof).replace('.',',')}% (${REG==='lp'?'cumulativo':'não cumulativo'})</span></div>
     <div class="vbox"><span class="lab">Regime Especial de Tributação</span><b>Nenhum</b><span class="note">Exigibilidade do ISSQN suspensa: Não · Benefício municipal: Não</span></div>
   </div>
   <h2>Retenções federais (cliente PJ)</h2>
-  ${obs?`<p class="note flag">${esc(obs)}</p>`:''}
+  <p class="note flag">${esc(obs)}</p>
   <div class="scroll"><table class="stack"><thead><tr><th>Campo no portal</th><th>Cliente Pessoa Física</th><th>Cliente Pessoa Jurídica</th></tr></thead><tbody>
   <tr><td data-l="Campo">Tipo de retenção</td><td data-l="PF">0 – PIS/COFINS/CSLL Não Retidos</td><td data-l="PJ">${esc(tipo)}</td></tr>
-  <tr><td data-l="Campo">PIS/COFINS (débito)</td><td data-l="PF">PIS ${String(pis).replace('.',',')}% e COFINS ${String(cof).replace('.',',')}%</td><td data-l="PJ">${cs===S?'Em branco (vão como retidos)':`PIS ${String(pis).replace('.',',')}% e COFINS ${String(cof).replace('.',',')}%`}</td></tr>
-  <tr><td data-l="Campo">IRRF</td><td data-l="PF"><span class="pill no">Não</span> em branco</td><td data-l="PJ">${cell(ir,ir==='1.5'?'1,5%':ir==='1'?'1%':ir===V?'confirmar enquadramento':'em branco')}</td></tr>
-  <tr><td data-l="Campo">Contribuições Sociais Retidas (CSLL 1% + PIS 0,65% + COFINS 3%)</td><td data-l="PF"><span class="pill no">Não</span> em branco</td><td data-l="PJ">${cell(cs,cs===S?'4,65%':cs===V?'confirmar enquadramento':'em branco')}</td></tr>
-  <tr><td data-l="Campo">Contribuição Previdenciária Retida (INSS)</td><td data-l="PF"><span class="pill no">Não</span> em branco</td><td data-l="PJ">${cell(inss,inss===S?'11% se houver cessão de mão de obra ou empreitada':inss===V?'11% só se houver cessão de mão de obra':'em branco')}</td></tr>
+  <tr><td data-l="Campo">PIS/COFINS (débito)</td><td data-l="PF">PIS ${String(pis).replace('.',',')}% e COFINS ${String(cof).replace('.',',')}%</td><td data-l="PJ">${cs==='s'?'Em branco (vão como retidos)':`PIS ${String(pis).replace('.',',')}% e COFINS ${String(cof).replace('.',',')}%`}</td></tr>
+  <tr><td data-l="Campo">IRRF</td><td data-l="PF">${pill('no','Não')} em branco</td><td data-l="PJ">${irCell(ir)}</td></tr>
+  <tr><td data-l="Campo">Contribuições Sociais Retidas (CSLL 1% + PIS 0,65% + COFINS 3%)</td><td data-l="PF">${pill('no','Não')} em branco</td><td data-l="PJ">${csCell(cs)}</td></tr>
+  <tr><td data-l="Campo">Contribuição Previdenciária Retida (INSS)</td><td data-l="PF">${pill('no','Não')} em branco</td><td data-l="PJ">${inCell(inss)}</td></tr>
   <tr><td data-l="Campo">ISSQN retido?</td><td data-l="PF">Não</td><td data-l="PJ">Só se o cliente confirmar a retenção (Retido pelo Tomador)</td></tr>
   </tbody></table></div>
   <div class="sim"><label for="val">Simular valor do serviço</label><input id="val" type="number" min="0" step="0.01" value="${VAL}" inputmode="decimal">
   <span class="note">PJ: IRRF ${brl(rIR)} · CSRF ${brl(rCS)}${rIN?` · INSS ${brl(rIN)}`:''} · <b>líquido ${brl(VAL-rIR-rCS-rIN)}</b> (sem ISS retido). PF: líquido ${brl(VAL)}.</span></div>
-  <p class="note">Itens marcados “Verificar” dependem do serviço efetivamente prestado.</p>`;
+  <p class="note">A base do IRRF e do PIS/COFINS/CSLL é o valor total da nota, sem excluir o ISS (IN SRF 459/2004, art. 2º). No INSS, materiais e equipamentos discriminados na nota podem ser deduzidos da base (IN RFB 2.110/2022). Itens marcados “Verificar” dependem do serviço efetivamente prestado.</p>`;
 }
 $('#list').addEventListener('click',e=>{const b=e.target.closest('.row');if(b)select(idx.find(i=>i.k===b.dataset.k),true)});
 $('#clr').addEventListener('click',()=>{$('#q').value='';renderList();$('#q').focus()});
