@@ -88,6 +88,9 @@ td.ind{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;font
 .redb{display:inline-block;background:var(--red);color:var(--onred);font-weight:700;font-size:14px;padding:2px 8px;margin:8px 6px 2px 0}
 .rbig{color:var(--red);white-space:normal}
 .rtag{font-style:normal;font-weight:700;color:var(--red)}
+.alerta{border:3px solid var(--red);padding:14px 16px;margin:0 0 18px}
+.alerta b{display:block;color:var(--red);font-stretch:112%;font-size:18px;margin-bottom:6px}
+.alerta p{margin:4px 0 0;font-size:15px;line-height:1.45}
 .regs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .reg{font:inherit;font-weight:700;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:8px 14px;min-height:44px;cursor:pointer}
 .reg[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -211,7 +214,7 @@ function renderList(){
   const r=search(qv);
   $('#cnt').textContent=r.length+(r.length===1?' atividade':' atividades');
   const show=r.slice(0,200);
-  $('#list').innerHTML=show.map(i=>`<button class="row" data-k="${esc(i.k)}" aria-current="${cur&&cur.k===i.k}"><b>${esc(fmtCnae(i.c))}</b><span>${esc(i.d)}</span><small>${esc(nac(i))} / ${esc(mun(i))} · item LC 116 ${esc(i.l.slice(0,5))}${i.by?` · achado pelo ${esc(i.by)}`:''}${i.r?` · <em class="rtag">${esc(i.r)} IBS/CBS</em>`:''}</small></button>`).join('')+(r.length>200?`<p class="more">Mostrando 200 de ${r.length}. Refine a busca.</p>`:'')+(r.length?'':'<p class="more">Nada encontrado. Tente só os 4 primeiros dígitos do CNAE ou uma palavra da atividade.</p>');
+  $('#list').innerHTML=show.map(i=>`<button class="row" data-k="${esc(i.k)}" aria-current="${cur&&cur.k===i.k}"><b>${esc(fmtCnae(i.c))}</b><span>${esc(i.d)}</span><small>${esc(nac(i))} / ${esc(mun(i))} · item LC 116 ${esc(i.l.slice(0,5))}${i.by?` · achado pelo ${esc(i.by)}`:''}${i.r?` · <em class="rtag">${esc(i.r)} IBS/CBS</em>`:''}${duvidas(i,REG==='sn').length?' · <em class="rtag">⚠ retenção caso a caso</em>':''}</small></button>`).join('')+(r.length>200?`<p class="more">Mostrando 200 de ${r.length}. Refine a busca.</p>`:'')+(r.length?'':'<p class="more">Nada encontrado. Tente só os 4 primeiros dígitos do CNAE ou uma palavra da atividade.</p>');
   if(r.length&&(!cur||!r.includes(cur)))select(r[0],false);
   if(!r.length){cur=null;$('#det').innerHTML='<p class="empty">Nenhuma atividade encontrada para essa busca.</p>'}
 }
@@ -478,6 +481,9 @@ const RETC={
 '35.01':[['702040007',['714','s','n','Relações públicas (RIR/2018, art. 714, XXXV).']],
   ['702040009',['714','s','n','Relações públicas (RIR/2018, art. 714, XXXV).']]]
 };
+const NOMES={ir:"IRRF",cs:"PIS/COFINS/CSLL (CSRF)",inss:"INSS"};
+const duvidas=(i,sn)=>{const [ir,cs,inss]=ret(i);return sn?(inss==="?"?["inss"]:[]):[["ir",ir],["cs",cs],["inss",inss]].filter(x=>x[1]==="?").map(x=>x[0])};
+const alerta=(i,sn)=>{const d=duvidas(i,sn);if(!d.length)return "";return `<div class="alerta" role="alert"><b>Atenção: analisar caso a caso</b><p>Nesta atividade, a retenção de <strong>${d.map(k=>NOMES[k]).join(", ")}</strong> depende do serviço efetivamente prestado e do contrato. Não emita no automático: leia o contrato ou o pedido do cliente, confira a descrição do serviço com o critério abaixo e, na dúvida, fale com o escritório antes de emitir.</p><p>Retenção feita a mais ou a menos não se corrige depois na nota: é preciso cancelar e emitir de novo.</p></div>`};
 const FORA=['0','n','n','Serviço fora do rol de retenção: não está nos arts. 714, 716, 718 e 723 do RIR/2018, na lista da IN SRF 459/2004, art. 1º, nem nos arts. 111 e 112 da IN RFB 2.110/2022.'];
 const ret=i=>{const it=i.l.slice(0,5);for(const [p,r] of (RETC[it]||[]))if(i.c.startsWith(p))return r;return RET[it]||FORA};
 let REG='lp';try{REG=localStorage.getItem('cnae-reg')||'lp'}catch(e){}
@@ -499,7 +505,7 @@ function valoresSN(i){
     <div class="vbox"><span class="lab">PIS/COFINS</span><b>Não destacar</b><span class="note">PIS, COFINS, IRPJ e CSLL são recolhidos no DAS</span></div>
     <div class="vbox"><span class="lab">Regime Especial de Tributação</span><b>Nenhum</b><span class="note">Exigibilidade do ISSQN suspensa: Não · Benefício municipal: Não</span></div>
   </div>
-  <h2>Retenções federais</h2>
+  <h2>Retenções federais</h2>${alerta(i,true)}
   <p class="note flag">Empresa optante pelo Simples Nacional não sofre retenção de IRRF (IN RFB 765/2007, art. 1º) nem de PIS/COFINS/CSLL (Lei 10.833/2003, arts. 30, § 2º, e 32, III; IN SRF 459/2004, art. 3º). O cliente PJ não deve reter esses tributos.</p>
   <div class="scroll"><table class="stack"><thead><tr><th>Campo no portal</th><th>Cliente Pessoa Física</th><th>Cliente Pessoa Jurídica</th></tr></thead><tbody>
   <tr><td data-l="Campo">Tipo de retenção</td><td data-l="PF">0 – PIS/COFINS/CSLL Não Retidos</td><td data-l="PJ">0 – PIS/COFINS/CSLL Não Retidos</td></tr>
@@ -553,7 +559,7 @@ function valoresLP(i){
     <div class="vbox"><span class="lab">Situação Tributária do PIS/COFINS</span><b>01 – Alíquota Básica</b><span class="note">PIS ${String(pis).replace('.',',')}% · COFINS ${String(cof).replace('.',',')}% (${REG==='lp'?'cumulativo':'não cumulativo'})</span></div>
     <div class="vbox"><span class="lab">Regime Especial de Tributação</span><b>Nenhum</b><span class="note">Exigibilidade do ISSQN suspensa: Não · Benefício municipal: Não</span></div>
   </div>
-  <h2>Retenções federais (cliente PJ)</h2>
+  <h2>Retenções federais (cliente PJ)</h2>${alerta(i,false)}
   <p class="note flag">${esc(obs)}</p>
   <div class="scroll"><table class="stack"><thead><tr><th>Campo no portal</th><th>Cliente Pessoa Física</th><th>Cliente Pessoa Jurídica</th></tr></thead><tbody>
   <tr><td data-l="Campo">Tipo de retenção</td><td data-l="PF">0 – PIS/COFINS/CSLL Não Retidos</td><td data-l="PJ">${esc(tipo)}</td></tr>
